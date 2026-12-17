@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111213">
 <title>BeeHappy AI — Кабінет пасічника</title><meta name="description" content="Кабінет пасічника BeeHappy: ваги, графіки, показники, сповіщення та AI-асистент.">
-<link rel="stylesheet" href="style.css?v=2"><script src="https://telegram.org/js/telegram-web-app.js" defer></script><script src="config.js" defer></script><script src="app.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=5"><script src="https://telegram.org/js/telegram-web-app.js" defer></script><script src="config.js" defer></script><script src="account-auth.js?v=5" defer></script><script src="app.js?v=5" defer></script>
 </head>
 <body>
 <header class="top"><div class="brand"><div class="brand-mark" role="img" aria-label="BeeHAPPY — максимум продуктивності"></div></div><div class="top-actions"><button id="theme" class="icon-btn" aria-label="Theme">☼</button><button id="bell" class="icon-btn" hidden aria-label="Notifications">♧</button><button id="logout" class="icon-btn" aria-label="Sign out" hidden>↪</button></div></header>
+<section id="account-auth" class="auth" hidden><div class="auth-gateway-stack"><div class="auth-card" id="gateway-card"></div><div id="gateway-admin"></div></div></section>
 <section id="auth" class="auth" hidden>
   <div class="auth-card">
     <h1 id="auth-title"></h1>
@@ -23,7 +24,7 @@
       <p class="error" id="auth-error" aria-live="polite"></p>
       <button type="submit" class="primary" id="auth-submit"></button>
     </form>
-    <div class="auth-settings"><select id="auth-lang" aria-label="Language"></select><span class="tiny" id="auth-note"></span></div>
+    <div class="auth-settings"><select id="auth-lang" aria-label="Language"></select><span class="tiny" id="auth-note"></span><button type="button" class="secondary" id="demo-back">←</button></div>
   </div>
 </section>
 <div id="app" hidden><aside id="sidebar" class="sidebar"><div class="side-label">BeeHappy</div><nav id="desktop-nav"></nav><div class="side-demo"><i></i><span id="side-status"></span></div></aside><main id="main" tabindex="-1"></main><nav id="mobile-nav" class="mobile-nav" aria-label="Navigation"></nav></div>

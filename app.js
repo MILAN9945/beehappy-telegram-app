@@ -63,8 +63,8 @@ function savedProfile(){
 }
 let account=null, authMode=savedProfile()?'login':'register';
 const suggestedName=tgId?[tgUser.first_name,tgUser.last_name].filter(Boolean).join(' ').slice(0,60):'';
-function openProfile(record){
-  account=record;unlocked=true;
+function openProfile(record,mode='demo'){
+  accountMode=mode;account=record;unlocked=true;$('account-auth').hidden=true;$('app').className='';
   $('auth').hidden=true;$('app').hidden=false;$('bell').hidden=false;$('logout').hidden=false;
   page=pref.start;chosen=0;metric='weight';hive='all';range='7d';
   render();
@@ -90,18 +90,20 @@ function paintAuth(){
   $('auth-submit').textContent=ac(registering?6:7);
   $('auth-submit').disabled=registering?!!record:!record;
   $('auth-lang').innerHTML=langOpts();
-  $('auth-note').textContent=ac(9);$('auth-error').textContent='';
+  $('auth-note').textContent=ac(9);$('auth-error').textContent='';$('demo-back').textContent=ga(18);
 }
 function auth(){
-  aiEpoch++;aiBusy=false;aiError='';aiDraft='';aiLastQuestion='';chat=[];pending=null;unlocked=false;account=null;
+  clearAdmin();adminReturn=null;$('app').className='';aiEpoch++;aiBusy=false;aiError='';aiDraft='';aiLastQuestion='';chat=[];pending=null;unlocked=false;account=null;
   $('app').hidden=true;$('main').innerHTML='';$('auth').hidden=false;$('bell').hidden=true;$('logout').hidden=true;
   authMode=savedProfile()?'login':'register';
   $('account-name').value=suggestedName;$('remember-profile').checked=true;
   paintAuth();
 }
 function signOut(){
-  try{L.removeItem(rememberKey)}catch{}
-  auth();
+  if(accountMode==='admin-demo'){closeStandaloneAdmin();return}
+  if(accountMode==='real'){realSignOut();return}
+  try{L.removeItem(rememberKey);L.removeItem(demoChoiceKey())}catch{}
+  showAccountGateway();
 }
 $('login-tab').onclick=()=>{authMode='login';paintAuth()};
 $('register-tab').onclick=()=>{authMode='register';paintAuth()};
@@ -125,7 +127,7 @@ $('auth-lang').onchange=e=>{pref.lang=e.target.value;apply();paintAuth()};
 $('theme').onclick=()=>{pref.theme=pref.theme==='dark'?'light':'dark';apply();if(unlocked)render()};
 $('bell').onclick=()=>go('alerts');$('logout').onclick=signOut;
 function nav(){const desktop=items=>items.map(([id,i,ico])=>'<button class="'+(page===id?'active':'')+'" data-page="'+id+'"><span class="nav-ico">'+ico+'</span><span>'+esc(t(i))+'</span></button>').join('');$('desktop-nav').innerHTML=desktop(navs);const sections=['overview','devices','charts','assistant','profile'],symbols=['home','devices','chart','ai','user'];$('mobile-nav').innerHTML=sections.map((id,i)=>'<button class="'+(page===id?'active':'')+'" data-page="'+id+'" aria-current="'+(page===id?'page':'false')+'">'+icon(symbols[i], 'nav-ico')+'<span>'+esc(ht(i))+'</span></button>').join('');$('side-status').textContent=t(10)}
-function go(p){if(!unlocked)return;if(page==='assistant')rememberDraft();page=p;render();if(p==='assistant'){scrollChat();checkAI()}window.scrollTo({top:0,behavior:'instant'});}
+function go(p){if(!unlocked)return;if(accountMode==='admin-demo'){if(p==='profile')closeStandaloneAdmin();return}if(p==='admin'){if(accountMode==='demo')openStandaloneAdmin();return}if(page==='admin'&&p!=='admin')clearAdmin();if(page==='assistant')rememberDraft();page=p;render();if(p==='assistant'){scrollChat();checkAI()}window.scrollTo({top:0,behavior:'instant'});}
 const header=(title,sub=t(73))=>'<div class="page-head"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><span class="pill"><span class="dot"></span>'+esc(t(70))+'</span></div>';
 const kpi=(label,value,desc='')=>'<div class="panel kpi"><div class="label">'+esc(label)+'</div><div class="value">'+esc(value)+'</div><small>'+esc(desc)+'</small></div>';
 const stats=d=>'<div class="stats">'+[['temperature',d.temperature],['battery',d.battery],['gsm',d.gsm]].map(([k,v])=>'<div><span>'+esc(metricName(k))+'</span><strong>'+esc(num(v,k))+'</strong></div>').join('')+'</div>';
@@ -190,15 +192,149 @@ function setting(i,key,html){return '<div class="setting-row"><label for="f-'+ke
 const sel=(key,options)=>'<select id="f-'+key+'" data-pref="'+key+'">'+options.map(([v,l])=>opt(v,l,pref[key])).join('')+'</select>';
 const chk=key=>'<input class="switch" type="checkbox" id="f-'+key+'" data-pref="'+key+'" '+(pref[key]?'checked':'')+'>';
 const inp=(key,type,min,max)=>'<input id="f-'+key+'" data-pref="'+key+'" type="'+type+'" value="'+esc(pref[key])+'" '+(min!==undefined?'min="'+min+'" max="'+max+'"':'')+'>';
-function profile(){return header(t(4),t(76))+'<div class="two-col"><div class="panel"><h2>'+esc(t(31))+'</h2>'+setting(32,'lang',sel('lang',Object.entries(langs)))+setting(33,'theme',sel('theme',[['dark',t(34)],['light',t(35)]]))+setting(36,'size',sel('size',[['normal',t(37)],['large',t(38)]]))+setting(39,'start',sel('start',navs.filter(x=>['overview','devices','charts'].includes(x[0])).map(x=>[x[0],t(x[1])])))+setting(40,'unit',sel('unit',[['kg','kg'],['lb','lb']]))+setting(92,'showGain',chk('showGain'))+'</div><div class="panel"><h2>'+esc(t(5))+'</h2>'+setting(41,'battery',inp('battery','number',0,100))+setting(42,'temp',inp('temp','number',-30,70))+setting(43,'batteryAlert',chk('batteryAlert'))+setting(44,'tempAlert',chk('tempAlert'))+setting(45,'quiet',inp('quiet','time'))+setting(84,'sound',chk('sound'))+setting(85,'vibration',chk('vibration'))+'<p class="tiny">'+esc(t(81))+' · '+esc(t(70))+'</p></div><div class="panel"><h2>'+esc(t(83))+'</h2><div class="profile-account"><span class="account-avatar">'+esc(account?.name?.charAt(0).toUpperCase()||'')+'</span><div><strong>'+esc(account?.name||'')+'</strong><div class="tiny">'+esc(ac(tgId?14:13))+'</div></div></div><p class="tiny">'+esc(ac(9))+'</p><p class="tiny">'+esc(ac(load(rememberKey,false)?17:18))+'</p><div class="inline-actions"><button class="secondary" data-logout>'+esc(ac(8))+'</button></div></div><div class="panel"><h2>'+esc(t(31))+'</h2><div class="stack">'+navs.filter(x=>['alerts','reports','journal','map','diagnostics'].includes(x[0])).map(x=>'<button class="secondary" data-page="'+x[0]+'">'+x[2]+' '+esc(t(x[1]))+'</button>').join('')+'</div></div></div>'}
-const pages={overview,devices:devicesPage,charts,assistant,alerts,reports,journal,map,diagnostics,profile};
-function render(){if(!unlocked)return;redraw=null;$('main').className=page==='overview'?'home-main':'';nav();$('main').innerHTML=(pages[page]||overview)();const el=$('metric');if(el)el.onchange=e=>{metric=e.target.value;render()};const h=$('hive');if(h)h.onchange=e=>{hive=e.target.value;render()};$('chat-form')?.addEventListener('submit',e=>{e.preventDefault();ask($('chat-input').value)});const q=$('chat-input');if(q){q.oninput=()=>{aiDraft=q.value};q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!aiBusy)ask(q.value)}}}drawChart()}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!unlocked)return;const d=b.dataset;if(d.page){if(d.page==='devices')chosen=0;go(d.page)}else if(d.device){chosen=Number(d.device);go('devices')}else if('allDevices'in d){chosen=0;render()}else if(d.chartMetric){metric=d.chartMetric;hive='all';range='24h';go('charts')}else if(d.chartDevice){hive=d.chartDevice;metric='weight';range='7d';go('charts')}else if(d.range){range=d.range;render()}else if('export'in d){const rows=[['device','model','weight_kg','gain_today_kg','gain_yesterday_kg','gain_7d_kg','temperature_C','humidity_pct','battery_pct','gsm_pct','source'],...devices.map(x=>[x.id,x.model,x.weight,x.gain,x.last[5],daySum(x).toFixed(1),x.temperature,x.humidity,x.battery,x.gsm,'DEMO'])];const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BeeHappy-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}else if('print'in d)window.print();else if(d.question)ask(d.question);else if('newChat'in d){aiEpoch++;chat=[];pending=null;aiBusy=false;aiError='';aiDraft='';aiLastQuestion='';render()}else if('retry'in d){ask(aiLastQuestion,true)}else if('copyMsg'in d){const msg=chat[Number(d.copyMsg)];if(msg)try{await navigator.clipboard.writeText(msg.text);toast(at(17))}catch{toast(at(10))}}else if('logout'in d)signOut();});
+function profile(){return header(t(4),t(76))+'<div class="two-col"><div class="panel"><h2>'+esc(t(31))+'</h2>'+setting(32,'lang',sel('lang',Object.entries(langs)))+setting(33,'theme',sel('theme',[['dark',t(34)],['light',t(35)]]))+setting(36,'size',sel('size',[['normal',t(37)],['large',t(38)]]))+setting(39,'start',sel('start',navs.filter(x=>['overview','devices','charts'].includes(x[0])).map(x=>[x[0],t(x[1])])))+setting(40,'unit',sel('unit',[['kg','kg'],['lb','lb']]))+setting(92,'showGain',chk('showGain'))+'</div><div class="panel"><h2>'+esc(t(5))+'</h2>'+setting(41,'battery',inp('battery','number',0,100))+setting(42,'temp',inp('temp','number',-30,70))+setting(43,'batteryAlert',chk('batteryAlert'))+setting(44,'tempAlert',chk('tempAlert'))+setting(45,'quiet',inp('quiet','time'))+setting(84,'sound',chk('sound'))+setting(85,'vibration',chk('vibration'))+'<p class="tiny">'+esc(t(81))+' · '+esc(t(70))+'</p></div><div class="panel"><h2>'+esc(t(83))+'</h2><div class="profile-account"><span class="account-avatar">'+esc(account?.name?.charAt(0).toUpperCase()||'')+'</span><div><strong>'+esc(account?.name||'')+'</strong><div class="tiny">'+esc(accountMode==='real'?ga(31):ac(tgId?14:13))+'</div></div></div><p class="tiny">'+esc(accountMode==='real'?ga(32):ac(9))+'</p><p class="tiny">'+esc(ac((accountMode==='real'?authRemembered():load(rememberKey,false))?17:18))+'</p><div class="inline-actions"><button class="secondary" data-logout>'+esc(ac(8))+'</button></div></div><div class="panel"><h2>'+esc(t(31))+'</h2><div class="stack">'+navs.filter(x=>['alerts','reports','journal','map','diagnostics'].includes(x[0])).map(x=>'<button class="secondary" data-page="'+x[0]+'">'+x[2]+' '+esc(t(x[1]))+'</button>').join('')+'</div></div></div>'+(accountMode==='demo'?adminEntryHTML():'')}
+// DEMONSTRATION ONLY: this panel must never be used to authorize real accounts.
+// A client-side password is a UI gate, not an access-control boundary.
+const adminLabels={
+uk:['Адміністрування','Панель адміністратора','Захищений демо-вхід','Створіть окремий тестовий пароль адміністратора','Введіть тестовий пароль адміністратора','Пароль адміністратора','Повторіть пароль','Створити пароль та увійти','Увійти','Не менше 10 символів. Не використовуйте справжні паролі.','Паролі не збігаються.','Неправильний пароль.','Зберегти пароль не вдалося. Потрібен HTTPS.','Тільки демонстрація: усі користувачі й показники вигадані. Реальний доступ потребує серверних прав адміністратора.','Користувачі','Пошук за назвою або ID','Відкрити кабінет','Перегляд · лише читання','Повернутися до користувачів','Вийти з адмін-панелі','Пасіка','Кабінет користувача','Немає результатів','Журнал переглядів (поточний сеанс)','Кабінет відкрито','Зачекайте 30 секунд перед наступною спробою.','Повернутися до профілю','Пароль має містити 10–128 символів.'],
+ru:['Администрирование','Панель администратора','Вход в демо-панель','Создайте отдельный тестовый пароль администратора','Введите тестовый пароль администратора','Пароль администратора','Повторите пароль','Создать пароль и войти','Войти','Не менее 10 символов. Не используйте настоящие пароли.','Пароли не совпадают.','Неверный пароль.','Не удалось сохранить пароль. Требуется HTTPS.','Только демонстрация: все пользователи и показания вымышлены. Реальный доступ требует серверных прав администратора.','Пользователи','Поиск по имени или ID','Открыть кабинет','Просмотр · только чтение','Вернуться к пользователям','Выйти из админ-панели','Пасека','Кабинет пользователя','Нет результатов','Журнал просмотров (текущий сеанс)','Кабинет открыт','Подождите 30 секунд до следующей попытки.','Вернуться к профилю','Пароль должен содержать 10–128 символов.'],
+en:['Administration','Admin panel','Demo admin access','Create a separate demo admin password','Enter your demo admin password','Admin password','Confirm password','Create password and sign in','Sign in','At least 10 characters. Do not use real passwords.','Passwords do not match.','Incorrect password.','Could not store the password. HTTPS is required.','Demo only: all users and readings are fictional. Real access requires server-side administrator permissions.','Users','Search by name or ID','Open dashboard','View · read only','Back to users','Leave admin panel','Apiary','User dashboard','No results','View log (current session)','Dashboard opened','Wait 30 seconds before trying again.','Back to profile','Password must contain 10–128 characters.'],
+pl:['Administracja','Panel administratora','Dostęp do panelu demo','Utwórz osobne testowe hasło administratora','Wpisz testowe hasło administratora','Hasło administratora','Powtórz hasło','Utwórz hasło i zaloguj się','Zaloguj się','Min. 10 znaków. Nie używaj prawdziwych haseł.','Hasła się nie zgadzają.','Nieprawidłowe hasło.','Nie można zapisać hasła. Wymagany HTTPS.','Tylko demo: użytkownicy i odczyty są fikcyjni. Prawdziwy dostęp wymaga uprawnień administratora na serwerze.','Użytkownicy','Szukaj nazwy lub ID','Otwórz panel','Podgląd · tylko odczyt','Wróć do użytkowników','Wyjdź z panelu admina','Pasieka','Panel użytkownika','Brak wyników','Dziennik podglądów (sesja)','Panel otwarty','Odczekaj 30 sekund przed kolejną próbą.','Wróć do profilu','Hasło musi mieć 10–128 znaków.'],
+de:['Verwaltung','Admin-Bereich','Demo-Admin-Zugang','Erstelle ein separates Demo-Admin-Passwort','Gib dein Demo-Admin-Passwort ein','Admin-Passwort','Passwort bestätigen','Passwort erstellen und anmelden','Anmelden','Mindestens 10 Zeichen. Keine echten Passwörter verwenden.','Passwörter stimmen nicht überein.','Falsches Passwort.','Passwort konnte nicht gespeichert werden. HTTPS erforderlich.','Nur Demo: alle Nutzer und Messwerte sind fiktiv. Echter Zugriff erfordert serverseitige Admin-Rechte.','Nutzer','Nach Name oder ID suchen','Bereich öffnen','Ansicht · nur lesen','Zurück zu den Nutzern','Admin-Bereich verlassen','Bienenstand','Nutzerbereich','Keine Ergebnisse','Ansichtsprotokoll (Sitzung)','Bereich geöffnet','Warte 30 Sekunden vor dem nächsten Versuch.','Zurück zum Profil','Passwort muss 10–128 Zeichen lang sein.']
+};
+const ad=i=>(adminLabels[pref.lang]||adminLabels.uk)[i];
+const adminAccessLabels={
+ uk:['Вхід адміністратора','Окремий вхід за паролем','Відкрити адмін-панель','Згенерувати пароль','Збережіть згенерований пароль у своєму менеджері паролів. Не надсилайте його нікому.','Повернутися до входу','Демонстраційний доступ · справжні облікові записи не підключено','Окремий адміністративний кабінет','Не вдалося згенерувати пароль. Відкрийте через HTTPS.'],
+ ru:['Вход администратора','Отдельный вход по паролю','Открыть админ-панель','Сгенерировать пароль','Сохраните сгенерированный пароль в своём менеджере паролей. Никому его не отправляйте.','Вернуться ко входу','Демонстрационный доступ · настоящие аккаунты не подключены','Отдельный административный кабинет','Не удалось сгенерировать пароль. Откройте через HTTPS.'],
+ en:['Administrator sign-in','Separate password entry','Open admin panel','Generate password','Save the generated password in your password manager. Do not share it.','Back to sign in','Demo access · real accounts are not connected','Separate administration workspace','Could not generate a password. Open via HTTPS.'],
+ pl:['Logowanie administratora','Osobny dostęp na hasło','Otwórz panel admina','Wygeneruj hasło','Zapisz wygenerowane hasło w menedżerze haseł. Nie udostępniaj go.','Wróć do logowania','Dostęp demo · prawdziwe konta nie są połączone','Osobny panel administracyjny','Nie można wygenerować hasła. Otwórz przez HTTPS.'],
+ de:['Admin-Anmeldung','Separater Passwortzugang','Admin-Bereich öffnen','Passwort generieren','Speichere das generierte Passwort im Passwortmanager. Teile es nicht.','Zur Anmeldung','Demo-Zugang · echte Konten sind nicht verbunden','Separater Admin-Bereich','Passwort konnte nicht generiert werden. Öffne über HTTPS.']
+};
+const aa=i=>(adminAccessLabels[pref.lang]||adminAccessLabels.uk)[i];
+let adminReturn=null;
+function adminEntryHTML(disabled=false){
+ return '<section class="admin-entry-panel"><div class="admin-entry-heading"><span class="admin-shield">'+icon('lock')+'</span><div><h2>'+esc(aa(0))+'</h2><p>'+esc(aa(1))+'</p></div></div><button type="button" class="admin-entry-button" data-admin-open '+(disabled?'disabled':'')+'>'+esc(aa(2))+' '+icon('chevron')+'</button><p class="tiny">'+esc(aa(6))+'</p></section>';
+}
+// This standalone workspace uses mock accounts only; it never impersonates a real user.
+function openStandaloneAdmin(){
+ if(accountMode==='real'||accountMode==='admin-demo'||gatewayBusy||gatewayMode==='reset'||gatewayState==='loading')return;
+ adminReturn=unlocked&&accountMode==='demo'&&account?{record:account}:null;
+ clearAdmin();aiEpoch++;aiBusy=false;aiError='';accountMode='admin-demo';account=null;unlocked=true;
+ $('account-auth').hidden=true;$('auth').hidden=true;$('app').hidden=false;$('app').className='admin-only';$('bell').hidden=true;$('logout').hidden=false;
+ page='admin';render();window.scrollTo({top:0,behavior:'instant'});
+}
+function closeStandaloneAdmin(){
+ if(accountMode!=='admin-demo')return;
+ const previous=adminReturn;adminReturn=null;clearAdmin();
+ if(previous){openProfile(previous.record,'demo');page='profile';render();window.scrollTo({top:0,behavior:'instant'})}
+ else showAccountGateway();
+}
+function generateAdminPassword(){
+ if(accountMode!=='admin-demo'||page!=='admin'||adminUnlocked||adminBusy||adminCredential())return;
+ try{
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const secret=Array.from(crypto.getRandomValues(new Uint8Array(20)),n=>chars[n&31]).join('');
+  const input=$('admin-password');input.type='text';input.value=secret;$('admin-confirm').value=secret;
+  $('admin-generated-note').hidden=false;$('admin-generated-note').textContent=aa(4);
+ }catch{$('admin-error').textContent=aa(8)}
+}
+
+const adminPasswordKey='beehappy-demo-admin-v1:'+suffix;
+const demoAdminUsers=[
+ {id:'DEMO-001',n:'01',hives:[
+  {id:1,model:'BH-01',weight:42.4,gain:2.4,temperature:25.2,humidity:48.3,battery:69,gsm:94},
+  {id:2,model:'BH-04',weight:38.5,gain:1.5,temperature:24.1,humidity:52.4,battery:45,gsm:81}
+ ]},
+ {id:'DEMO-002',n:'02',hives:[
+  {id:1,model:'BH-04',weight:36.8,gain:1.1,temperature:22.6,humidity:51.0,battery:86,gsm:96},
+  {id:2,model:'BH-01',weight:52.1,gain:3.2,temperature:23.9,humidity:46.5,battery:74,gsm:89},
+  {id:3,model:'BH-04',weight:44.3,gain:2.0,temperature:24.5,humidity:48.1,battery:63,gsm:88}
+ ]},
+ {id:'DEMO-003',n:'03',hives:[
+  {id:1,model:'BH-01',weight:29.7,gain:0.8,temperature:21.7,humidity:55.6,battery:32,gsm:77}
+ ]}
+];
+let adminUnlocked=false,adminSelected=null,adminSearch='',adminLog=[],adminEpoch=0,adminFailures=0,adminBlockedUntil=0,adminBusy=false;
+function clearAdmin(){adminEpoch++;adminUnlocked=false;adminSelected=null;adminSearch='';adminLog=[];adminBusy=false}
+function adminCredential(){
+ const c=load(adminPasswordKey,null);
+ return c && Array.isArray(c.salt) && c.salt.length===16 && c.salt.every(x=>Number.isInteger(x)&&x>=0&&x<=255) && /^[0-9a-f]{64}$/.test(c.hash||'') ? c:null;
+}
+async function adminHash(password,salt){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+ const result=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new Uint8Array(salt),iterations:310000,hash:'SHA-256'},key,256);
+ return Array.from(new Uint8Array(result),x=>x.toString(16).padStart(2,'0')).join('');
+}
+function adminName(u){return ad(20)+' '+u.n}
+function adminUserRows(){
+ const q=adminSearch.trim().toLocaleLowerCase();
+ const list=demoAdminUsers.filter(u=>(adminName(u)+' '+u.id).toLocaleLowerCase().includes(q));
+ return list.length?list.map(u=>'<button type="button" class="admin-user" data-admin-user="'+u.id+'"><span class="account-avatar">'+u.n+'</span><span class="admin-user-meta"><strong>'+esc(adminName(u))+'</strong><small>'+u.id+' · '+u.hives.length+' '+esc(t(14).toLowerCase())+'</small></span><span class="admin-user-action">'+esc(ad(16))+' '+icon('chevron')+'</span></button>').join(''):'<p class="muted">'+esc(ad(22))+'</p>';
+}
+function adminGate(){
+ const exists=!!adminCredential();
+ return '<div class="panel admin-gate"><div class="admin-shield">'+icon('lock')+'</div><h2>'+esc(ad(2))+'</h2><p class="muted">'+esc(ad(exists?4:3))+'</p><form id="admin-form"><label for="admin-password">'+esc(ad(5))+'</label><input type="password" id="admin-password" required minlength="10" maxlength="128" autocomplete="'+(exists?'current-password':'new-password')+'">'+(exists?'':'<label for="admin-confirm">'+esc(ad(6))+'</label><input type="password" id="admin-confirm" required minlength="10" maxlength="128" autocomplete="new-password">')+(exists?'':'<button type="button" class="secondary admin-generate" data-admin-generate>'+esc(aa(3))+'</button><p class="tiny" id="admin-generated-note" hidden></p>')+'<p class="tiny">'+esc(ad(9))+'</p><p class="admin-error" id="admin-error" role="alert"></p><button type="submit" class="primary" id="admin-submit">'+esc(ad(exists?8:7))+'</button></form></div>';
+}
+function adminDevice(d){
+ return '<article class="panel admin-device"><div class="admin-device-heading"><span class="device-glyph">'+icon('hive')+'</span><div><h3>'+esc(name(d))+'</h3><small class="muted">'+esc(d.model)+' · '+esc(t(70))+'</small></div><div class="admin-device-weight"><strong>'+esc(mass(d.weight))+'</strong><small>'+esc((d.gain>=0?'+':'')+mass(d.gain))+'</small></div></div><div class="admin-readings">'+['temperature','humidity','battery','gsm'].map(k=>'<div><span>'+icon(k)+' '+esc(metricName(k))+'</span><strong>'+esc(num(d[k],k))+'</strong></div>').join('')+'</div></article>';
+}
+function adminCabinet(u){
+ return '<section class="admin-cabinet"><div class="section-head"><div><h2>'+esc(ad(21))+' · '+esc(adminName(u))+'</h2><p class="tiny">'+u.id+' · '+esc(ad(17))+'</p></div></div><div class="admin-totals">'+kpi(t(12),mass(total(u.hives,'weight')),t(10))+kpi(t(13),mass(total(u.hives,'gain')),t(10))+kpi(t(14),String(u.hives.length),t(10))+'</div><div class="section-head"><h2>'+esc(t(72))+'</h2></div><div class="admin-devices">'+u.hives.map(adminDevice).join('')+'</div></section>';
+}
+function adminPage(){
+ const selected=adminUnlocked?demoAdminUsers.find(u=>u.id===adminSelected):null;
+ const base='<div class="admin-workspace-heading"><div class="admin-shield">'+icon('lock')+'</div><div><h1>'+esc(ad(1))+'</h1><p>'+esc(aa(7))+'</p></div><span class="pill">'+esc(t(70))+'</span></div><p class="admin-demo-notice">'+esc(ad(13))+'</p><div class="inline-actions admin-toolbar"><button class="secondary" data-admin-exit>'+esc(adminReturn?ad(26):aa(5))+'</button>'+(adminUnlocked?'<button class="secondary" data-admin-lock>'+esc(ad(19))+'</button>':'')+'</div>';
+ if(!adminUnlocked)return base+adminGate();
+ if(selected)return base+'<div class="inline-actions"><button class="secondary" data-admin-back>'+esc(ad(18))+'</button></div>'+adminCabinet(selected);
+ return base+'<div class="admin-totals">'+kpi(ad(14),String(demoAdminUsers.length),t(10))+kpi(t(14),String(demoAdminUsers.reduce((s,u)=>s+u.hives.length,0)),t(10))+'</div><section class="panel admin-list"><h2>'+esc(ad(14))+'</h2><input type="search" id="admin-search" aria-label="'+esc(ad(15))+'" placeholder="'+esc(ad(15))+'" value="'+esc(adminSearch)+'"><div class="admin-users" id="admin-users">'+adminUserRows()+'</div></section>'+(adminLog.length?'<section class="panel admin-log"><h2>'+esc(ad(23))+'</h2>'+adminLog.map(l=>'<div><span>'+esc(ad(24))+' · '+esc(l.id)+'</span><time>'+esc(new Date(l.when).toLocaleTimeString(pref.lang,{hour:'2-digit',minute:'2-digit',second:'2-digit'}))+'</time></div>').join('')+'</section>':'');
+}
+async function adminSubmit(e){
+ e.preventDefault();
+ if(!unlocked||accountMode!=='admin-demo'||page!=='admin'||adminUnlocked||adminBusy)return;
+ const error=$('admin-error'),btn=$('admin-submit');
+ if(Date.now()<adminBlockedUntil){error.textContent=ad(25);return}
+ error.textContent='';
+ const pass=$('admin-password').value,existing=adminCredential();
+ if(pass.length<10||pass.length>128){error.textContent=ad(27);return}
+ if(!existing&&pass!==$('admin-confirm').value){error.textContent=ad(10);return}
+ const epoch=adminEpoch;adminBusy=true;btn.disabled=true;
+ try{
+  const salt=existing?existing.salt:Array.from(crypto.getRandomValues(new Uint8Array(16)));
+  const hash=await adminHash(pass,salt);
+  if(epoch!==adminEpoch||page!=='admin'||!unlocked)return;
+  if(existing&&hash!==existing.hash){
+   adminFailures++;if(adminFailures>=5){adminBlockedUntil=Date.now()+30000;adminFailures=0;error.textContent=ad(25)}else error.textContent=ad(11);
+   $('admin-password').value='';return;
+  }
+  if(!existing)L.setItem(adminPasswordKey,JSON.stringify({salt,hash}));
+  adminFailures=0;adminBlockedUntil=0;adminUnlocked=true;render();
+ }catch{if(epoch===adminEpoch&&page==='admin')error.textContent=ad(12)}
+ finally{if(epoch===adminEpoch){adminBusy=false;btn.disabled=false}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&accountMode==='admin-demo'&&adminUnlocked){clearAdmin();render()}});
+function bindAdmin(){
+ $('admin-form')?.addEventListener('submit',adminSubmit);
+ const search=$('admin-search');
+ if(search)search.oninput=()=>{adminSearch=search.value;$('admin-users').innerHTML=adminUserRows()};
+}
+function adminAction(d){
+ if('adminOpen'in d){openStandaloneAdmin();return}
+ if(!unlocked||accountMode!=='admin-demo'||page!=='admin')return;
+ if('adminExit'in d){closeStandaloneAdmin();return}
+ if('adminGenerate'in d){generateAdminPassword();return}
+ if(!adminUnlocked)return;
+ if('adminLock'in d){clearAdmin();render();return}
+ if('adminBack'in d){adminSelected=null;render();return}
+ const user=demoAdminUsers.find(u=>u.id===d.adminUser);
+ if(user){adminSelected=user.id;adminLog.unshift({id:user.id,when:Date.now()});adminLog=adminLog.slice(0,20);render();window.scrollTo({top:0,behavior:'instant'})}
+}
+
+const pages={overview,devices:devicesPage,charts,assistant,alerts,reports,journal,map,diagnostics,profile,admin:adminPage};
+function render(){if(!unlocked)return;redraw=null;$('main').className=page==='overview'?'home-main':'';nav();$('main').innerHTML=(pages[page]||overview)();const el=$('metric');if(el)el.onchange=e=>{metric=e.target.value;render()};const h=$('hive');if(h)h.onchange=e=>{hive=e.target.value;render()};$('chat-form')?.addEventListener('submit',e=>{e.preventDefault();ask($('chat-input').value)});const q=$('chat-input');if(q){q.oninput=()=>{aiDraft=q.value};q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!aiBusy)ask(q.value)}}}drawChart();if(page==='admin')bindAdmin()}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!unlocked)return;const d=b.dataset;if('adminOpen'in d||'adminExit'in d||'adminGenerate'in d||'adminUser'in d||'adminLock'in d||'adminBack'in d){adminAction(d);return}if(accountMode==='admin-demo')return;if(d.page){if(d.page==='devices')chosen=0;go(d.page)}else if(d.device){chosen=Number(d.device);go('devices')}else if('allDevices'in d){chosen=0;render()}else if(d.chartMetric){metric=d.chartMetric;hive='all';range='24h';go('charts')}else if(d.chartDevice){hive=d.chartDevice;metric='weight';range='7d';go('charts')}else if(d.range){range=d.range;render()}else if('export'in d){const rows=[['device','model','weight_kg','gain_today_kg','gain_yesterday_kg','gain_7d_kg','temperature_C','humidity_pct','battery_pct','gsm_pct','source'],...devices.map(x=>[x.id,x.model,x.weight,x.gain,x.last[5],daySum(x).toFixed(1),x.temperature,x.humidity,x.battery,x.gsm,'DEMO'])];const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BeeHappy-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}else if('print'in d)window.print();else if(d.question)ask(d.question);else if('newChat'in d){aiEpoch++;chat=[];pending=null;aiBusy=false;aiError='';aiDraft='';aiLastQuestion='';render()}else if('retry'in d){ask(aiLastQuestion,true)}else if('copyMsg'in d){const msg=chat[Number(d.copyMsg)];if(msg)try{await navigator.clipboard.writeText(msg.text);toast(at(17))}catch{toast(at(10))}}else if('logout'in d)signOut();});
 document.addEventListener('change',e=>{const k=e.target.dataset.pref;if(!k)return;const el=e.target;const val=el.type==='checkbox'?el.checked:el.type==='number'?Math.max(Number(el.min),Math.min(Number(el.max),Number(el.value))):el.value;pref[k]=val;apply();render();toast(t(76))});
 // Migrate away from the obsolete demo password. No credentials are collected.
 try{L.removeItem('beehappy-mini-password-v1')}catch{}
 apply();
-const initialProfile=savedProfile();
-if(initialProfile&&load(rememberKey,false)===true)openProfile(initialProfile);
-else auth();
+initAccountGateway();
 tg?.ready?.();

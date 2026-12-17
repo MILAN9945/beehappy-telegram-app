@@ -52,10 +52,10 @@ main.home-main{padding-top:3px}
 @media(max-width:480px){.top{height:64px;padding:9px 12px;gap:5px}.brand img{width:clamp(126px,32vw,168px)}.brand span{font-size:1.05rem}.top-actions{gap:0}.top-actions .icon-btn{width:33px;height:38px}.top-actions .icon-btn svg{width:20px;height:20px}main{padding:14px 12px 105px}main.home-main{padding-top:2px}.home-dashboard{gap:12px}.weight-hero{padding:16px 16px 12px;border-radius:21px}.hero-chart canvas{height:180px}.sensor-tile{padding:11px;min-height:114px}.sensor-average{display:block;font-size:.69rem;margin-top:2px;color:var(--muted)}.sensor-top{margin-bottom:3px}.sensor-value{font-size:1.45rem}.device-row{padding:11px;gap:9px;min-height:72px}.device-glyph{flex-basis:39px;height:39px}.device-data strong{font-size:.96rem}.ai-banner{padding:15px;min-height:105px}.ai-art{width:60px;height:60px}.mobile-nav{width:calc(100% - 22px);padding:5px;border-radius:18px;gap:2px}.mobile-nav button{font-size:.69rem;min-height:57px;padding:8px 1px}.mobile-nav .nav-ico{width:20px;height:20px}}
 @media print{.mobile-nav{display:none}}
 
-/* BeeHappy logo only: approved yellow wordmark without a white plate. */
-.brand-mark{flex:0 1 auto;width:clamp(166px,30vw,252px);aspect-ratio:398/76;min-width:0;background-image:url("hive-reference.png");background-repeat:no-repeat;background-size:371.36% auto;background-position:7.31% 0;mix-blend-mode:screen;filter:contrast(1.2)}
-[data-theme=light] .brand-mark{background-image:url("logo.webp");background-size:contain;background-position:center;mix-blend-mode:multiply;filter:contrast(1.45) saturate(1.25)}
-@media(max-width:480px){.brand-mark{width:clamp(139px,44vw,178px)}}
+/* Use the original BeeHappy wordmark on both themes; no screenshot crop. */
+.brand-mark{flex:0 1 auto;width:clamp(176px,31vw,266px);aspect-ratio:228/47;min-width:0;background:url("logo.webp") center/contain no-repeat;mix-blend-mode:screen;filter:grayscale(1) invert(1) contrast(1.16) brightness(6) sepia(1) saturate(5)}
+[data-theme=light] .brand-mark{mix-blend-mode:multiply;filter:brightness(.86) contrast(1.42) saturate(1.25)}
+@media(max-width:480px){.brand-mark{width:clamp(146px,46vw,190px)}}
 
 /* Conversational assistant */
 .ai-chat-panel{padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -89,3 +89,76 @@ main.home-main{padding-top:3px}
 .auth-card .error:empty{min-height:0;margin:0}
 .auth-card .primary{margin-top:14px}
 .auth-card .auth-settings{border-top:1px solid var(--line);padding-top:16px}
+
+/* Read-only demo administration; match the existing BeeHappy dashboard. */
+.admin-toolbar{margin-bottom:16px}
+.admin-toolbar .secondary{font-size:.86rem}
+.admin-gate{max-width:440px;margin:12px auto;padding:24px;border-radius:20px}
+.admin-shield{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--yellow);color:#171717;margin-bottom:16px}
+.admin-shield svg{width:26px;height:26px}
+.admin-gate h2{margin:0 0 7px}
+.admin-gate label{display:block;color:var(--muted);font-size:.86rem;margin:14px 0 7px}
+.admin-gate .tiny{margin:10px 0}
+.admin-gate .primary{width:100%;margin-top:6px}
+.admin-error{font-size:.85rem;color:var(--red);margin:6px 0;min-height:1.3em}
+.admin-error:empty{min-height:0;margin:0}
+.admin-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px;margin:0 0 16px}
+.admin-list,.admin-log{margin:0 0 16px}
+.admin-list h2,.admin-log h2{margin-top:0}
+.admin-users{display:grid;gap:8px;margin-top:12px}
+.admin-user{display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface2);border:1px solid var(--line);padding:12px;border-radius:14px;width:100%;min-height:66px}
+.admin-user:hover{border-color:var(--yellow-text)}
+.admin-user-meta{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere}
+.admin-user-meta small{font-size:.75rem;color:var(--muted)}
+.admin-user-action{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--yellow-text)}
+.admin-user-action svg{width:16px;height:16px;flex:none}
+.admin-device{padding:14px}
+.admin-devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.admin-device-heading{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.admin-device-heading h3{margin:0;font-size:1rem}
+.admin-device-weight{margin-left:auto;text-align:right;display:flex;flex-direction:column}
+.admin-device-weight small{color:var(--green)}
+.admin-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-readings>div{display:flex;flex-direction:column;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}
+.admin-readings span{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.75rem}
+.admin-readings svg{width:15px;height:15px;flex:none}
+.admin-log>div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:.84rem}
+.admin-log time{color:var(--muted)}
+.inline-actions button svg{width:17px;height:17px;vertical-align:middle;margin-right:4px}
+@media(max-width:480px){.admin-gate{padding:18px}.admin-user{padding:10px;gap:8px}.admin-user-action{font-size:.69rem}.admin-totals{gap:7px}.admin-totals .kpi{min-width:0;padding:11px}.admin-totals .value{font-size:1.3rem}}
+
+/* Account login, contact verification and password recovery. */
+.gateway-notice{margin:12px 0;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font-size:.84rem}
+.gateway-channels{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface2);border-radius:12px;padding:4px;margin:0 0 12px}
+.gateway-channels .auth-tab{min-height:38px;font-size:.83rem}
+.gateway-link{display:block;border:0;background:none;color:var(--yellow-text);font-weight:650;font-size:.9rem;width:100%;padding:13px 4px 3px;text-align:center}
+#gateway-card .auth-settings{margin-top:18px}
+#gateway-card .auth-settings .secondary{width:100%}
+#gateway-card h1{margin-top:0}
+#gateway-card input:disabled{opacity:.7}
+#gateway-card .auth-tabs{margin:14px 0}
+#gateway-card .error:not(:empty){margin:10px 0}
+
+/* Separate administrator entry and workspace; no regular navigation in admin mode. */
+.auth-gateway-stack{width:min(100%,430px);display:grid;gap:16px}
+.auth-gateway-stack .auth-card{width:100%}
+.admin-entry-panel{margin:16px 0 0;padding:17px;background:var(--surface);border:1px solid var(--yellow-text);border-radius:17px;box-shadow:var(--shadow)}
+.auth-gateway-stack .admin-entry-panel{margin:0}
+.admin-entry-heading{display:flex;gap:12px;align-items:center;margin-bottom:13px}
+.admin-entry-heading .admin-shield{width:42px;height:42px;border-radius:12px;margin:0;flex:none}
+.admin-entry-heading .admin-shield svg{width:23px;height:23px}
+.admin-entry-heading h2{font-size:1.05rem;margin:0;line-height:1.35}
+.admin-entry-heading p{font-size:.79rem;color:var(--muted);margin:3px 0 0}
+.admin-entry-panel>.tiny{margin:10px 0 0;font-size:.72rem;line-height:1.45}
+.admin-entry-button{width:100%;border:1px solid var(--line);border-radius:11px;background:var(--surface2);min-height:44px;color:var(--yellow-text);display:flex;align-items:center;justify-content:space-between;font-weight:700;padding:10px 13px}
+.admin-entry-button svg{width:18px;height:18px;flex:none}
+#app.admin-only .sidebar,#app.admin-only .mobile-nav{display:none!important}
+#app.admin-only main{margin:0 auto;padding:20px 14px 45px;max-width:900px}
+.admin-workspace-heading{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.admin-workspace-heading>.admin-shield{margin:0;flex:none}
+.admin-workspace-heading h1{font-size:1.45rem;line-height:1.2;margin:0 0 3px}
+.admin-workspace-heading p{color:var(--muted);font-size:.8rem;margin:0}
+.admin-workspace-heading .pill{margin-left:auto;flex:none}
+.admin-demo-notice{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--muted);font-size:.8rem}
+.admin-generate{display:block;width:100%;margin-top:12px;color:var(--yellow-text)}
+#admin-generated-note{overflow-wrap:anywhere}
